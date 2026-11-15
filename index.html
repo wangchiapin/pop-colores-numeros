@@ -892,7 +892,7 @@ function correct(idx){
   el.classList.remove('hint');el.classList.add('pop');
   setTimeout(()=>{el.classList.add('empty');},330);
   updateHud();
-  setTimeout(nextQ,650);
+  const sess=S;setTimeout(()=>{if(S===sess)nextQ();},650);   // 等待期間若已回主選單或重開，就不要再出題
 }
 function wrong(el){
   S.score=Math.max(0,S.score-5);S.streak=0;S.wrong++;
@@ -901,7 +901,7 @@ function wrong(el){
   buzz();
   toast('−5');
   updateHud();
-  if(S.g.hearts&&S.hearts<=0){S.busy=true;setTimeout(()=>finish(false),600);return false;}
+  if(S.g.hearts&&S.hearts<=0){S.busy=true;const sess=S;setTimeout(()=>{if(S===sess)finish(false);},600);return false;}
   return true;
 }
 function answerA(id,el){
