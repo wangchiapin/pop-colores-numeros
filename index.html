@@ -81,6 +81,8 @@ small{display:block;font-size:.68em;color:#888;font-weight:400;line-height:1.15}
 .overlay .card{max-height:94vh;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .big.sec{background:#f0f0f2;color:#222}
 .big.sec small{color:#888}
+.big.share{background:#fff;color:#222;border:2px solid #222}   /* 分享成績：空心外框（各遊戲統一） */
+.big.share small{color:#888}
 .lb{width:100%;border-collapse:collapse;margin:8px 0;font-size:.95rem}
 .lb td{padding:4px 6px;text-align:left;border-bottom:1px solid #eee}
 .lb td:nth-child(1){width:2em;color:#888}
@@ -298,6 +300,9 @@ const T={
  restart:['重新開始','重新开始','Reiniciar','Restart'],menu:['主選單','主选单','Menú principal','Main menu'],
  paused:['已暫停','已暂停','En pausa','Paused'],cancel:['取消','取消','Cancelar','Cancel'],yes:['確定','确定','Aceptar','OK'],
  again:['再玩一次','再玩一次','Jugar otra vez','Play again'],
+ share:['分享成績','分享成绩','Compartir resultado','Share my score'],
+ shareCopied:['已複製，可以貼給朋友','已复制，可以贴给朋友','Copiado, ¡pégalo a un amigo!','Copied, paste it to a friend!'],
+ shareFail:['複製失敗','复制失败','No se pudo copiar','Copy failed'],
  confirmRestart:['確定要重新開始嗎？本局成績不會記錄。','确定要重新开始吗？本局成绩不会记录。','¿Reiniciar? Esta partida no se guardará.','Restart? This game will not be saved.'],
  confirmMenu:['確定要回主選單嗎？本局成績不會記錄。','确定要回主选单吗？本局成绩不会记录。','¿Volver al menú principal? Esta partida no se guardará.','Back to the main menu? This game will not be saved.'],
  lbBtn:['排行榜','排行榜','Ranking','Leaderboard'],
@@ -956,11 +961,54 @@ function finish(cleared){
     <div class="comment" id="commentLine">${L(commentKey(cleared))}</div>
     ${extra}
     <button class="big" onclick="startGame()">${L('again')}</button>
+    ${S.score>0?`<button class="big share" id="shareBtn" onclick="doShare()">${L('share')}</button>`:''}
     <button class="big sec" onclick="leaveGame()">${L('menu')}</button>
   </div>`;
   o.classList.remove('hide');
   if(std)lbAfterGame();
   if(cm)sendClassResult();
+}
+
+// ---- 分享成績（統一規則見 game-kit parts/share.js：結算畫面「再玩一次」之後、「主選單」之前；0 分不顯示）----
+/* SHARE-BEGIN（HGShare：來自 game-kit parts/share.js） */
+const HGShare = (() => {
+  async function copyText(s) {
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(s); return true; } } catch (e) {}
+    try {
+      const ta = document.createElement('textarea'); ta.value = s; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      const r = document.execCommand('copy'); ta.remove(); return !!r;
+    } catch (e) { return false; }
+  }
+  async function send({ title, text, url }) {
+    if (navigator.share) {
+      try { await navigator.share({ title, text, url }); return 'shared'; }
+      catch (e) { if (e && e.name === 'AbortError') return 'aborted'; }   // 其他錯誤改走複製
+    }
+    return (await copyText(text + '\n' + url)) ? 'copied' : 'failed';
+  }
+  return { copyText, send };
+})();
+/* SHARE-END */
+const SHARE_URL='https://wangchiapin.github.io/pop-colores-numeros/?ref=share';   // 公開頁＋分享記號；不帶班級碼、設定碼
+function shareMessage(){
+  const nick=String(S.stuName||'').trim(),sc=S.score,zh=cfg.simp?'色数消消乐':'色數消消樂';
+  if(cfg.aux==='es')return '¡'+(nick?'Soy '+nick+' y saqué':'Saqué')+' '+sc+' puntos en '+zh+' (Pop Colores y Números)! ¿Puedes superarme?';
+  if(cfg.aux==='en')return (nick?'I’m '+nick+' and I scored':'I scored')+' '+sc+' in '+zh+' (Pop Colores y Números)! Can you beat me?';
+  return cfg.simp?(nick?'我是'+nick+'，':'我')+'在色数消消乐拿到 '+sc+' 分！你能超过我吗？':(nick?'我是'+nick+'，':'我')+'在色數消消樂拿到 '+sc+' 分！你能超過我嗎？';
+}
+let _shareBusy=false,_shareTimer=0;
+async function doShare(){
+  if(_shareBusy||!S)return;_shareBusy=true;
+  const btn=document.getElementById('shareBtn');
+  try{
+    const r=await HGShare.send({title:(cfg.simp?'色数消消乐':'色數消消樂')+' · Pop Colores y Números',text:shareMessage(),url:SHARE_URL});
+    if((r==='copied'||r==='failed')&&btn){
+      btn.innerHTML=L(r==='copied'?'shareCopied':'shareFail');
+      clearTimeout(_shareTimer);_shareTimer=setTimeout(()=>{if(btn.isConnected)btn.innerHTML=L('share');},2200);
+    }
+  }finally{_shareBusy=false;}
 }
 function toSetup(){leaveGame();}
 // 評語：清掉幾成（全清且愛心沒少 → 完美）
@@ -1257,6 +1305,19 @@ try{
   }
   var TZ = tzName();
 
+  /* ref：這個訪客是從哪裡進來的記號（例如 ?ref=share＝朋友分享的連結）。
+     只收英數字、底線、連字號，最長 16 字，統一小寫；其他一律忽略（規則也限制 1～16 字串）。
+     網址有 ?ref= 就記下並暫存在這個分頁（sessionStorage，同分頁的 iframe 讀得到、分頁關掉就消失）；
+     沒有就讀暫存。所以「首頁收到記號、遊戲頁（iframe）才寫紀錄」也記得到。 */
+  function cleanRef(x) { x = String(x == null ? '' : x).trim().toLowerCase(); return /^[a-z0-9_-]{1,16}$/.test(x) ? x : ''; }
+  function refName() {
+    var r = '';
+    try { r = cleanRef(new URLSearchParams(location.search).get('ref')); } catch (e) {}
+    try { if (r) sessionStorage.setItem('hg.ref', r); else r = cleanRef(sessionStorage.getItem('hg.ref')); } catch (e) {}
+    return r;
+  }
+  var REF = refName();
+
   function gid() { try { return (HG.gameFn ? HG.gameFn() : GAME) || GAME; } catch (e) { return GAME; } } // taiwan-life 這類共用引擎的遊戲可改寫 HGPlays.gameFn
   function day() { // 以台灣時間（UTC+8）算「哪一天」，方便老師對帳
     var d = new Date(Date.now() + 8 * 3600e3);
@@ -1297,6 +1358,7 @@ try{
         var id = d + '_' + g + '_' + L.uid;
         var v = { game: g, day: d, uid: L.uid, at: L.F.serverTimestamp() };
         if (TZ) v.tz = TZ;
+        if (REF) v.ref = REF;
         return L.F.setDoc(L.F.doc(L.db, 'visits', id), v)
           .then(function () { ls(key, d); });
       }).catch(function () {});
@@ -1309,6 +1371,7 @@ try{
         var data = { game: gid(), level: mine.level, uid: L.uid, name: getName(name), day: day(),
                      startedAt: L.F.serverTimestamp(), done: false };
         if (TZ) data.tz = TZ;
+        if (REF) data.ref = REF;
         return L.F.addDoc(L.F.collection(L.db, 'plays'), data).then(function (ref) {
           mine.id = ref.id; if (mine.pendingEnd) HG._finish(mine, mine.pendingEnd);
         });
