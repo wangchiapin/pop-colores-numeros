@@ -708,7 +708,7 @@ function startGame(g,ctx,name){
   renderGame();
   clearInterval(timerId);
   timerId=setInterval(tick,100);
-  try{ if(!PREVIEW && window.HGPlays) HGPlays.start(S.ctx+':'+G.mode+'_'+b.rows+'x'+b.cols, S.stuName); }catch(e){}
+  try{ if(PREVIEW) window.TEACHPLAY && TEACHPLAY(); else if(window.HGPlays) HGPlays.start(S.ctx+':'+G.mode+'_'+b.rows+'x'+b.cols, S.stuName); }catch(e){}
   nextQ();
 }
 function restartGame(){startGame();}
@@ -1396,6 +1396,10 @@ try{
   var _s = HG.start; HG.start = function (l, n) { _s(l, n); if (cur) cur.t0 = Date.now(); };
   setTimeout(function () { HG.visit(); }, 2500);   // 等遊戲載完再記訪客
 })();
+</script>
+<script>
+/* 老師使用紀錄：在老師管理中心登入過的瀏覽器才載入（學生不會多載入），開始一局記一次。說明見 profesor 的 README、js/usage.js */
+try { if (location.hostname === 'wangchiapin.github.io' && localStorage.getItem('profesor.teacher')) { var tuS = document.createElement('script'); tuS.src = '/profesor/js/usage.js'; tuS.dataset.game = 'colores'; document.body.appendChild(tuS); } } catch (e) {}
 </script>
 </body>
 </html>
