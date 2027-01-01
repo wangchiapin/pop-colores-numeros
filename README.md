@@ -4,7 +4,7 @@
 
 - **網址：** https://wangchiapin.github.io/pop-colores-numeros/
 - **Firebase 專案：** memorma-24dab（排行榜，匿名登入）；中心專案 subscription-48d3c（老師連結、班級成績）
-- **老師端：** 都在「老師管理中心」https://wangchiapin.github.io/profesor/ （設定組、自訂顏色與數字、班級、成績簿、學習單）。遊戲裡只剩一顆「老師管理中心」按鈕；以前遊戲內的教師區、管理頁已刪除（步驟 5-3）。
+- **老師端：** 都在「華師工具箱」https://wangchiapin.github.io/profesor/ （設定組、自訂顏色與數字、班級、成績簿、學習單）。遊戲裡只剩一顆「華師工具箱」按鈕；以前遊戲內的教師區、管理頁已刪除（步驟 5-3）。
 - **狀態：** 使用中
 
 ## 學生連結（照常可用）
@@ -56,7 +56,7 @@ iPhone 版 Chrome 上，頁面可以捲動時，往下捲之後有時回不到�
 - 老師訂閱到期（寫入被拒）時，結果畫面顯示「這個班級連結目前無法記錄成績，請通知老師」，不再讓學生一直重試。
 
 ## 維修開關（2026-10-29）
-- 只有一個開關：老師管理中心（分享區 `stats.html` 的「老師管理中心遊戲開關」，`portalStatus/center-colores`，`off:true`＝維修中）。
+- 只有一個開關：華師工具箱（分享區 `stats.html` 的「華師工具箱遊戲開關」，`portalStatus/center-colores`，`off:true`＝維修中）。
 - 維修中時，帶 `?class=`／老師連結的學生連結顯示「🔧 維修中」，不能玩、不記成績；網址加 `?preview` 不受影響；讀不到開關就照常放行；公開玩法不受影響。
 - 測試：`tests/` 裡的維修測試。
 

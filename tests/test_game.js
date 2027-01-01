@@ -66,8 +66,8 @@ const txt = (page, sel) => page.$eval(sel, e => e.innerText.replace(/\s+/g, ' ')
     const s = await settings(page);
     ok(s && s.script === 'trad' && s.lang === 'es' && s.phon === 'pinyin' && s.rate === 'normal', '第一次寫入預設', s);
     ok(await page.evaluate(() => typeof renderTeacher === 'undefined' && typeof renderAdmin === 'undefined'), '遊戲內教師區、管理頁已刪除');
-    ok(await page.$eval('a.big[href*="profesor"]', a => a.href) === 'https://wangchiapin.github.io/profesor/#/home', '老師管理中心按鈕連到中心');
-    ok((await txt(page, 'a.big[href*="profesor"]')).includes('老師管理中心'), '按鈕文字「老師管理中心」');
+    ok(await page.$eval('a.big[href*="profesor"]', a => a.href) === 'https://wangchiapin.github.io/profesor/#/home', '華師工具箱按鈕連到中心');
+    ok((await txt(page, 'a.big[href*="profesor"]')).includes('華師工具箱'), '按鈕文字「華師工具箱」');
     ok(!(await page.$('#app .panel h3 small')) || !(await page.evaluate(() => [...document.querySelectorAll('#app .panel h3')].some(h => /中文字形|輔助語言|語速/.test(h.textContent)))), '開始畫面不再有字形／輔助語言／語速');
     ok(errors.length === 0, '沒有程式錯誤', errors);
     await ctx.close(); }
@@ -195,7 +195,7 @@ const txt = (page, sel) => page.$eval(sel, e => e.innerText.replace(/\s+/g, ' ')
     ok(errors.length === 0, '沒有程式錯誤', errors);
     await ctx.close(); }
 
-  { // 2026-10-29：老師中心維修開關開啟 → 所有學生連結都不能玩、不記成績；?preview 不受影響
+  { // 2026-10-29：華師工具箱維修開關開啟 → 所有學生連結都不能玩、不記成績；?preview 不受影響
     for(const q of ['?c=' + SID, '?c=' + SID + '&class=' + CID]){
       const { page, ctx, errors } = await open(browser, { qs: q, maint: true });
       const t = await txt(page, '#app');
